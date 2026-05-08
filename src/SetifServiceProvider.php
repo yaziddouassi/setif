@@ -21,5 +21,8 @@ class SetifServiceProvider extends ServiceProvider
     public function boot(): void
     {
      $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+     $this->commands([
+            \Setif\Setif\Commands\SetifCreator::class,
+        ]);
     }
 }
