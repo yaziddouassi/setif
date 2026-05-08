@@ -1,0 +1,24 @@
+<template>
+    <div>
+        <template v-if="page.props.client">
+            <Central4/>
+        </template>
+         <template v-if="!page.props.client">
+             <FormClient/>
+        </template>
+       
+
+    </div>
+</template>
+
+<script setup>
+import Central4 from '@/vendor/SetifLibs/Widgets/Central4.vue';
+import { usePage } from '@inertiajs/vue3';
+import FormClient from '@/vendor/SetifLibs/Widgets/FormClient.vue';
+
+const page = usePage()
+</script>
+
+<style lang="scss" scoped>
+
+</style>

@@ -1,0 +1,146 @@
+<template>
+<div x-data x-cloak class="fixed inset-0 z-50 min-h-full overflow-y-auto bg-[#ddd] text-black"
+  v-show="setif.show1">
+
+      <div class="flex justify-end">
+         <div class="p-[10px]">
+             <svg @click="setif.show1=false"
+             width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Cercle blanc -->
+                            <circle cx="18" cy="18" r="18" fill="blue"/>
+                            <!-- Croix noire -->
+                            <path d="M12 12L24 24M24 12L12 24" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+         </div>
+      </div>
+         
+      <div class="flex items-center justify-center p-4">
+
+      <div class ="w-full">
+
+        <div class="w-full max-w-[340px] bg-white h-[50px] rounded-[25px] m-auto flex">
+                  <div class="w-full pt-[4px] pl-[16px] pr-[8px]">
+                      <input v-model="setif.search" @keyup="visiteur()"
+                         placeholder="Recherche ..."
+                         type="text" 
+                         class="w-full border border-white focus:border-white focus:ring-0 outline-none
+                         hover:cursor-pointer">
+                  </div>
+
+                   <div class="min-w-[40px] max-w-[40px] pt-[11px]">
+                    <svg class="hover:cursor-pointer" @click="resetSerch()"
+                    width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+                       <circle cx="14" cy="14" r="14" fill="#2e78c2"/>
+                         <line x1="9" y1="9" x2="19" y2="19" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                         <line x1="19" y1="9" x2="9" y2="19" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                   </div>
+              </div>
+       <div>
+         <div class ="w-full max-w-[1000px] m-auto mt-[20px] p-[10px] pt-[20px] pb-[20px]
+             grid grid-cols-1 min-[600px]:grid-cols-2 min-[800px]:grid-cols-3
+            gap-[5px] bg-[#eee] rounded-[4px]">
+           <template v-if="page.props.clients.data.length" >
+            <template v-for="item in page.props.clients.data" :key="item.id" >
+               <div class="bg-white p-[10px] rounded-[5px] flex">
+                  <div class="w-full pr-[5px] break-all">
+                     <div>
+                      - {{ item.userprenom}} {{ item.usernom }} 
+                     </div>
+                     <div >
+                     - {{ item.usermail }}
+                     </div>
+                    </div>
+                    <div class="min-w-[55px]">
+                       <button class="bg-[blue] text-white px-3 py-2 rounded-[3px]"
+                       @click="validation2(item)">
+                        RDV
+                       </button>
+                    </div>
+                  <div>
+
+                  </div>
+              </div>
+            </template>
+           </template> 
+          </div>
+       </div>
+
+       <div>
+          <Paginator :pagination="page.props.clients" />
+       </div>
+       </div>
+
+      </div>
+        
+</div>
+</template>
+
+<script setup>
+import { Setif } from '../stores/setif';
+import { usePage } from '@inertiajs/vue3';
+import Paginator from '../Paginator.vue';
+import { router } from "@inertiajs/vue3"
+import { Notyf } from 'notyf';
+import 'notyf/notyf.min.css';
+
+const setif =  Setif()
+const page = usePage()
+
+const searchParam = new URLSearchParams(page.url.split('?')[1]).get('client')
+
+  if (searchParam !== undefined) {
+    setif.search = searchParam
+  }
+
+let debounceTimer = null
+
+const  visiteur = (e) => {
+  clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => {
+   const segments = page.url.split('/').filter(Boolean)
+   const tempDate = segments[segments.length - 2] 
+   const date = '/admin/rendez-vous/' + tempDate + '/day'
+
+  router.get( date, { client: setif.search }, { replace: true });
+    }, 700)
+}
+
+function resetSerch() {
+   setif.search = ''
+   
+   const pathname = page.url.split('?')[0]
+
+   router.get(pathname, {}, { replace: true })
+}
+
+function validation2(client) {
+    if (!confirm('Confirmer ce rendez-vous ?')) return
+    setif.currentClient = client
+    router.post('/admin/rendez-vous/validation2', {
+    hour: setif.currentHour,
+    client : setif.currentClient,
+}, {
+        onSuccess: () => {
+      
+              if(page.props.temoin == 'oui') {
+               const notyf = new Notyf({ position: { x: 'right', y: 'top' } });
+               notyf.success('le rendez-vous a bien ete ajouté!');
+               setif.show1 = false;
+             }
+
+             if(page.props.temoin == 'non') {
+               const notyf = new Notyf({ position: { x: 'right', y: 'top' } });
+               notyf.error('Attention il y a déja un rendez-vous!');  
+                setif.show1 = false;
+             }
+        }
+    })
+}
+
+
+</script>
+
+<style lang="scss" scoped>
+
+</style>

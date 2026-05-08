@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Controllers\Setif\Admin;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Spatie\RouteAttributes\Attributes\Get;
+use Spatie\RouteAttributes\Attributes\Post;
+use App\Http\Controllers\Controller;
+
+class Setif1Controller extends Controller
+{
+    #[Get('/admin/rendez-vous', middleware: ['auth'])]
+    public function index(Request $request)
+    {
+
+        if($request->client && $request->client != '') {
+           $clients = \Setif\Setif\Models\RendezvousClient::where('usernom', 'like', '%'.$request->client.'%')
+                      ->orWhere('userprenom', 'like', '%'.$request->client.'%')
+                      ->paginate(2);
+        }
+
+        if(!$request->client || $request->client == '') {
+           $clients = \Setif\Setif\Models\RendezvousClient::paginate(2);
+        }
+
+       return Inertia::render('SetifPages/Admin/Page1',[
+        'clients' => $clients ,
+        'routeNumber' => 1 ,
+       ]);
+    }
+    
+}

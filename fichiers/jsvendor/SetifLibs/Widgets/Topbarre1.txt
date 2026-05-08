@@ -1,0 +1,61 @@
+<template>
+    <div>
+        <div class="p-[10px] w-full max-w-[600px] m-auto grid grid-cols-3 gap-[10px]">
+
+            <div
+                :class="page.props.routeNumber == 1 ? activeClass : inactiveClass"
+                @click="router.get('/admin/rendez-vous', {}, { replace: true })">
+                Accueil
+            </div>
+
+            <div
+                :class="page.props.routeNumber == 2 ? activeClass : inactiveClass"
+                @click="rediriger('/day')">
+                Journée
+            </div>
+
+            <div
+                :class="page.props.routeNumber == 3 ? activeClass : inactiveClass"
+                @click="rediriger('/month')">
+                Mois
+            </div>
+
+        </div>
+    </div>
+</template>
+
+<script setup>
+import { usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
+
+const page = usePage()
+
+function getDate() {
+
+const today = new Date()
+
+const year = today.getFullYear()
+const month = today.getMonth() + 1 // les mois commencent à 0
+const day = today.getDate()
+
+const formattedDate = `${year}-${month}-${day}`
+
+return formattedDate
+}
+
+function rediriger(mot) {
+    const url = '/admin/rendez-vous/' + getDate() + mot
+    router.get(url, {}, { replace: true });
+}
+
+
+const activeClass = `
+h-[50px] bg-[blue] text-center text-white
+font-bold text-[20px] pt-[8px] rounded-[3px] cursor-pointer
+`
+
+const inactiveClass = `
+h-[50px] border-[blue] border-[2px] text-center text-[blue]
+font-bold text-[20px] pt-[8px] rounded-[3px] cursor-pointer
+`
+</script>

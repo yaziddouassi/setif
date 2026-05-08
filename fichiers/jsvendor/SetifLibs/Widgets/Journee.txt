@@ -1,0 +1,90 @@
+<template>
+    <div class="border-[1px] border-[#555] rounded-[5px]">
+
+        <div class="text-center p-[6px] cursor-pointer"
+        @click="toggle()">
+        {{ props.jour.journee }}
+        </div>
+
+        <div class="grid grid-cols-3 gap-[10px] p-[5px] pt-[0px]"
+        v-show="setif.shows[props.jour.id]">
+            <template v-for="hour in hours">
+
+             <div class="border-[1px] border-[#777] text-center
+              pt-[4px] pb-[4px] rounded-[3px] cursor-pointer"
+              @click="validation1(hour)">
+                {{ hour.debut }} 
+             </div>   
+            </template>
+        </div>
+
+
+    </div>
+</template>
+
+<script setup>
+import { usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Setif } from '../stores/setif';
+import { router } from '@inertiajs/vue3';
+import { Notyf } from 'notyf';
+import 'notyf/notyf.min.css';
+
+const props = defineProps({
+    jour : {
+        type:Object
+    }
+})
+
+const setif = Setif()
+const page = usePage() 
+
+setif.shows[props.jour.id] = false
+
+function toggle() {
+  setif.shows[props.jour.id] = !setif.shows[props.jour.id]  
+}
+
+const hours = computed(() => {
+    if (!page.props.lesheures || !Array.isArray(page.props.lesheures)) {
+        return []
+    }
+
+    return page.props.lesheures
+        .filter(hour => hour.jour === props.jour.jour)   // filtre par jour
+        .sort((a, b) => {
+            // Tri par heure de début (si tu as un champ 'heure_debut' ou 'start_time')
+            const timeA = a.heure_debut || a.start_time || a.heure || ''
+            const timeB = b.heure_debut || b.start_time || b.heure || ''
+            return timeA.localeCompare(timeB)
+        })
+})
+
+
+
+function validation1(hour) {
+    if (!confirm('Voulez-vous prendre un rendez-vous ?')) return
+    router.post('/rendez-vous/validation1', {
+    hour: hour,
+    client : page.props.client
+}, {
+        onSuccess: () => {
+
+           if(page.props.temoin == 'oui') {
+               const notyf = new Notyf({ position: { x: 'right', y: 'top' } });
+               notyf.success('le rendez-vous a bien ete pris!');  
+           }
+
+           if(page.props.temoin == 'non') {
+               const notyf = new Notyf({ position: { x: 'right', y: 'top' } });
+               notyf.error('Attention vous avez déja un rendez-vous!');  
+           }
+        }
+    })
+}
+
+</script>
+
+<style lang="scss" scoped>
+
+</style>

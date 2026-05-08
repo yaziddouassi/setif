@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers\Setif\Admin;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Spatie\RouteAttributes\Attributes\Get;
+use Spatie\RouteAttributes\Attributes\Post;
+use App\Http\Controllers\Controller;
+use Setif\Setif\Utils\Rdvous;
+use Setif\Setif\Models\RendezvousJouractif;
+use Setif\Setif\Models\RendezvousClient;
+use Setif\Setif\Models\RendezvousHoraire;
+use Carbon\Carbon ;
+
+class Setif3Controller extends Controller
+{
+
+    #[Get('/admin/rendez-vous/{date}/month', middleware: ['auth'])]
+    public function index(Request $request)
+    {
+        $rdvous = new Rdvous() ;
+        $rdvous->initier($request->date);
+        if($rdvous->redirection) {return redirect('/');}
+
+       return Inertia::render('SetifPages/Admin/Page3',[
+         'currentdate' => $request->date,
+        'jour' => $rdvous->getJour(),
+        'mois' => $rdvous->getMois(),
+        'annee' => $rdvous->getAnnee(),
+        'journee' => $rdvous->getJournee(),
+        'ladate' => Carbon::create($rdvous->getAnnee(),$rdvous->getMois(),
+                           $rdvous->getJour(),23,59,59, 'Europe/Paris'),
+        'months' => config('setif.months'),
+        'days' => config('setif.days'),
+        'lesjours' => RendezvousJouractif::where('annee',$rdvous->getAnnee())
+                                         ->where('mois',$rdvous->getMois())
+                                         ->where('status','oui')
+                                         ->orderBy('ladate')
+                                         ->get(),
+        'lesheures' => RendezvousHoraire::where('annee',$rdvous->getAnnee())
+                                         ->where('mois',$rdvous->getMois())
+                                         ->where('userid',0)
+                                         ->orderBy('jour')
+                                         ->orderBy('debut')
+                                         ->get(),
+        'routeNumber' => 3 ,
+       ]);
+    }
+  
+    
+}

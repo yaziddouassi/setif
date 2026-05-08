@@ -1,0 +1,16 @@
+<template>
+    <div>
+       <div> <Topbarre1/> </div>
+       <Central3/>
+    </div>
+</template>
+
+<script setup>
+import Central3 from '@/vendor/SetifLibs/Widgets/Central3.vue';
+import Topbarre1 from '@/vendor/SetifLibs/Widgets/Topbarre1.vue';
+
+</script>
+
+<style lang="scss" scoped>
+
+</style>

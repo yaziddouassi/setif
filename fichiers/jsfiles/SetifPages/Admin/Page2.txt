@@ -1,0 +1,25 @@
+<template>
+    <div>
+        <div> <Topbarre1/> </div>
+       <Modal1/>
+       <Modal2/>
+       <Modal3/>
+       <Central2/>
+    </div>
+</template>
+
+<script setup>
+import Central2 from '@/vendor/SetifLibs/Widgets/Central2.vue';
+import Modal1 from '@/vendor/SetifLibs/Widgets/Modal1.vue';
+import Modal2 from '@/vendor/SetifLibs/Widgets/Modal2.vue';
+import Modal3 from '@/vendor/SetifLibs/Widgets/Modal3.vue';
+import { Setif } from '@/vendor/SetifLibs/stores/setif';
+import Topbarre1 from '@/vendor/SetifLibs/Widgets/Topbarre1.vue';
+
+const setif = Setif()
+
+</script>
+
+<style lang="scss" scoped>
+
+</style>

@@ -1,0 +1,121 @@
+<template>
+<div x-data x-cloak class="fixed inset-0 z-50 min-h-full overflow-y-auto bg-[#eee] text-black"
+  v-show="setif.show2">
+
+      <div class="flex justify-end">
+         <div class="p-[10px]">
+             <svg @click="setif.show2=false"
+             width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="18" cy="18" r="18" fill="blue"/>
+                            <path d="M12 12L24 24M24 12L12 24" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+         </div>
+      </div>
+         
+      <div class="p-[10px]">
+        
+          <div class="w-full max-w-[1000px] m-auto
+            grid grid-cols-1 min-[500px]:grid-cols-2 min-[900px]:grid-cols-3
+            min-[1000px]:grid-cols-4 gap-[5px]">
+            <template v-for="(item, index) in setif.tabHoraires" :key="index">
+             
+              <div class="flex gap-[5px] items-end relative">
+                <div class="w-full">
+                   <div class="text-center"><label>Début :</label></div>
+                    <div>
+                       <input
+                        type="time"
+                        v-model="item['debut']"
+                        class="w-full" /> 
+                    </div>
+                </div>
+
+                <div class="w-full">
+                    <div class="text-center"><label>Fin :</label></div>
+                    <div>
+                     <input
+                        type="time"
+                        v-model="item['fin']"
+                        class="w-full"
+                        />
+                    </div>
+                </div>
+
+                <button
+                  v-if="setif.tabHoraires.length > 1"
+                  @click="setif.removeLigne(index)"
+                  class="shrink-0 w-[26px] h-[26px] rounded-full bg-red-500 text-white flex items-center justify-center text-[16px] leading-none mb-[1px]"
+                  title="Supprimer"
+                >×</button>
+              </div>
+
+            </template>
+          </div> 
+
+          <div class="w-full max-w-[1000px] m-auto pt-[15px]">
+            <button
+              @click="setif.addLigne()"
+              class="p-[7px] bg-green-600 text-white w-[160px] rounded-[4px] text-sm"
+            >+ Ajouter un horaire</button>
+          </div>
+
+          <div class="w-full max-w-[1000px] m-auto pt-[15px]">
+             <button class="p-[9px] bg-[blue] text-white w-[140px] rounded-[4px]"
+             @click="validation1()"
+             >Send</button>
+          </div>
+
+      </div>
+        
+</div>
+</template>
+
+<script setup>
+import { Setif } from '../stores/setif';
+import { router } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
+import { Notyf } from 'notyf';
+import 'notyf/notyf.min.css';
+
+const setif = Setif()
+const page = usePage()
+
+function validation1() {
+    const notyf = new Notyf({ position: { x: 'right', y: 'top' } });
+
+    // Vérification : tous les champs remplis (pas null, pas vide)
+    const tousRemplis = setif.tabHoraires.every(h => h.debut && h.fin);
+    if (!tousRemplis) {
+        notyf.error('Veuillez remplir tous les champs début et fin.');
+        return;
+    }
+
+    // Vérification : tous les débuts sont différents
+    const debuts = setif.tabHoraires.map(h => h.debut);
+    if (new Set(debuts).size !== debuts.length) {
+        notyf.error('Chaque heure de début doit être unique.');
+        return;
+    }
+
+    // Vérification : toutes les fins sont différentes
+    const fins = setif.tabHoraires.map(h => h.fin);
+    if (new Set(fins).size !== fins.length) {
+        notyf.error('Chaque heure de fin doit être unique.');
+        return;
+    }
+
+    router.post('/admin/rendez-vous/validation1', {
+        horaires: setif.tabHoraires,
+        date: page.props.dateUrl,
+    }, {
+        onSuccess: () => {
+            notyf.success('Les heures ont bien été ajoutées !');
+            setif.show2 = false;
+        }
+    });
+}
+</script>
+
+<style lang="scss" scoped>
+
+</style>

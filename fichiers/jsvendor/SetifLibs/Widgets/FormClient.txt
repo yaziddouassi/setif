@@ -1,0 +1,93 @@
+<template>
+    <div class="p-[10px]">
+     <form @submit.prevent="valider()">
+        <div class="w-full max-w-[600px] m-auto border-[1px]
+         border-[#aaa] p-[10px]">
+        <div class="rounded-[5px]  grid gap-[10px]
+         grid-cols-1  min-[800px]:grid-cols-2">
+
+           <div>
+               <div>
+                   Nom
+                </div>
+                <div>
+                   <input type="text" v-model="form.name"
+                     class="border-[1px] border-[#bbb] rounded-[5px] w-full h-[44px]" />
+                </div>
+                <div class="text-red-700"
+                v-if="form.errors.name">{{ form.errors.name }}</div>
+            </div>
+
+           <div>
+               <div>
+                   Prenom
+                </div>
+                <div>
+                   <input type="text"  v-model="form.surname"
+                     class="border-[1px] border-[#bbb] rounded-[5px] w-full h-[44px]" />
+                </div>
+               <div class="text-red-700"
+                v-if="form.errors.surname">{{ form.errors.surname }}</div>
+            </div>
+
+            <div>
+               <div>
+                 Téléphone
+                </div>
+                <div>
+                   <input type="text" v-model="form.phone"
+                     class="border-[1px] border-[#bbb] rounded-[5px] w-full h-[44px]" />
+                </div>
+                <div class="text-red-700"
+                v-if="form.errors.phone">{{ form.errors.phone }}</div>
+            </div>
+               <div>
+               <div>
+                   Adresse
+                </div>
+                <div>
+                   <input type="text" v-model="form.adresse"
+                     class="border-[1px] border-[#bbb] rounded-[5px] w-full h-[44px]" />
+                </div>
+                <div class="text-red-700"
+                  v-if="form.errors.adresse">{{ form.errors.adresse }}</div>
+            </div>
+
+        </div>
+
+        <div class="pt-[15px]">
+            <button class="bg-[blue] text-white p-[9px] w-[110px] rounded-[3px]"
+            >Submit</button>
+        </div>
+      </div>
+     </form>
+    </div>
+</template>
+
+<script setup>
+import { useForm } from '@inertiajs/vue3'
+import { Notyf } from 'notyf';
+import 'notyf/notyf.min.css';
+
+const form = useForm({
+    name: '',
+    surname: '',
+    phone: '',
+    adresse : '',
+})
+
+function valider() {
+  form.post('/rendez-vous/validation2', {
+    preserveScroll: true,
+    onSuccess: () => {
+        const notyf = new Notyf({ position: { x: 'right', y: 'top' } });
+        notyf.success('You have been registered!');  
+    },
+})  
+}
+
+</script>
+
+<style lang="scss" scoped>
+
+</style>

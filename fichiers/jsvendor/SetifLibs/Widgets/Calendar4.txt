@@ -1,0 +1,165 @@
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
+
+
+// ─── State ─────────────────────────────────────────────────────────────────
+const now = new Date()
+const page = usePage() 
+const selectedDate = ref(null)
+const currentMonth = ref(now.getMonth())
+const currentYear  = ref(now.getFullYear())
+
+const months = page.props.months
+const days = page.props.days
+
+  if (page.props.currentdate) {
+    const [y, m, d] = page.props.currentdate.split('-').map(Number)
+    selectedDate.value = new Date(y, m - 1, d)
+    currentYear.value  = y
+    currentMonth.value = m - 1
+  }
+
+// ─── Watch → redirection Inertia ───────────────────────────────────────────
+watch(selectedDate, (value, oldValue) => {
+  if (!value) return
+  if (oldValue && value.getTime() === oldValue.getTime()) return
+  rediriger()
+})
+
+// ─── Computed ───────────────────────────────────────────────────────────────
+const daysInMonth = computed(() =>
+  new Date(currentYear.value, currentMonth.value + 1, 0).getDate()
+)
+
+const firstDayOffset = computed(() => {
+  const d = new Date(currentYear.value, currentMonth.value, 1).getDay()
+  return d === 0 ? 6 : d - 1
+})
+
+const formattedDate = computed(() => {
+  if (!selectedDate.value) return '—'
+  return selectedDate.value.toLocaleDateString('fr-FR', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  })
+})
+
+const isoDate = computed(() => {
+  if (!selectedDate.value) return ''
+  const y = selectedDate.value.getFullYear()
+  const m = selectedDate.value.getMonth() + 1
+  const d = selectedDate.value.getDate()
+  return `${y}-${m}-${d}`
+})
+
+// ─── Methods ────────────────────────────────────────────────────────────────
+const isSelected = (day) => {
+  if (!selectedDate.value) return false
+  return (
+    day === selectedDate.value.getDate() &&
+    currentMonth.value === selectedDate.value.getMonth() &&
+    currentYear.value  === selectedDate.value.getFullYear()
+  )
+}
+
+const isCurrentDate = (day) => {
+  if (!page.props.currentdate) return false
+  const [y, m, d] = page.props.currentdate.split('-').map(Number)
+  return (
+    day === d &&
+    currentMonth.value === m - 1 &&
+    currentYear.value  === y
+  )
+}
+
+const selectDate = (day) => {
+  selectedDate.value = new Date(currentYear.value, currentMonth.value, day)
+}
+
+const prevMonth = () => {
+  currentMonth.value--
+  if (currentMonth.value < 0) {
+    currentMonth.value = 11
+    currentYear.value--
+  }
+}
+
+const nextMonth = () => {
+  currentMonth.value++
+  if (currentMonth.value > 11) {
+    currentMonth.value = 0
+    currentYear.value++
+  }
+}
+
+// 🔥 Navigation Inertia (remplace window.Livewire.navigate)
+const rediriger = () => {
+  if (!selectedDate.value) return
+  const y = selectedDate.value.getFullYear()
+  const m = selectedDate.value.getMonth() + 1
+  const d = selectedDate.value.getDate()
+  router.visit(`/rendez-vous/${y}-${m}-${d}/day`)
+}
+</script>
+
+<template>
+  <div class="w-80 mx-auto select-none">
+
+    <!-- Date sélectionnée -->
+    <div class="text-center text-sm text-gray-600 mb-2">
+      Date choisie :
+      <strong>{{ formattedDate }}</strong>
+    </div>
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-3 py-2 bg-gray-100 rounded-t-lg border-b">
+      <button @click="prevMonth" class="p-2 rounded-full hover:bg-gray-200">←</button>
+
+      <div class="text-lg font-semibold">
+        {{ months[currentMonth] }} {{ currentYear }}
+      </div>
+
+      <button @click="nextMonth" class="p-2 rounded-full hover:bg-gray-200">→</button>
+    </div>
+
+    <!-- Calendar -->
+    <div class="bg-white rounded-b-lg shadow p-4">
+
+      <!-- Jours de la semaine -->
+      <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 mb-2">
+        <div v-for="d in days" :key="d">{{ d }}</div>
+      </div>
+
+      <!-- Grille -->
+      <div class="grid grid-cols-7 gap-1 text-center text-sm">
+
+        <!-- Décalage premier jour -->
+        <div
+          v-for="i in firstDayOffset"
+          :key="'empty-' + i"
+          class="h-10"
+        />
+
+        <!-- Jours du mois -->
+        <button
+          v-for="day in daysInMonth"
+          :key="day"
+          @click="selectDate(day)"
+          class="h-10 w-10 rounded-full flex items-center justify-center transition
+           hover:bg-blue-400 hover:text-white focus:outline-none"
+          :class="{
+            'bg-indigo-600 text-white font-bold shadow': isSelected(day),
+            'bg-blue-600 text-white font-semibold': isCurrentDate(day) && !isSelected(day),
+          }"
+        >
+          {{ day }}
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Input caché -->
+    <input type="hidden" name="selected_date" :value="isoDate" />
+
+  </div>
+</template>

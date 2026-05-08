@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers\Setif\Admin;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Spatie\RouteAttributes\Attributes\Get;
+use Spatie\RouteAttributes\Attributes\Post;
+use App\Http\Controllers\Controller;
+use Setif\Setif\Utils\Rdvous;
+use Setif\Setif\Utils\Valideur;
+use Setif\Setif\Models\RendezvousHoraire;
+use Setif\Setif\Models\RendezvousJouractif;
+use Carbon\Carbon ;
+use Illuminate\Support\Facades\Session;
+
+class Setif2Controller extends Controller
+{
+
+    #[post('/admin/rendez-vous/validation1', middleware: ['auth'])]
+    public function validation1(Request $request)
+    {
+         $valideur = new Valideur();
+         $valideur->validation1($request);
+    }
+
+    #[post('/admin/rendez-vous/validation2', middleware: ['auth'])]
+    public function validation2(Request $request)
+    {
+        $valideur = new Valideur();
+        $valideur->validation2($request);
+    }
+
+    #[post('/admin/rendez-vous/validation3', middleware: ['auth'])]
+    public function validation3(Request $request)
+    {
+         $valideur = new Valideur();
+         $valideur->validation3($request);
+    }
+
+    #[post('/admin/rendez-vous/validation4', middleware: ['auth'])]
+    public function validation4(Request $request)
+    {
+         $valideur = new Valideur();
+         $valideur->validation4($request);
+    }
+
+    #[post('/admin/rendez-vous/validation5', middleware: ['auth'])]
+    public function validation5(Request $request)
+    {
+         $valideur = new Valideur();
+         $valideur->validation5($request);
+    }
+
+    #[post('/admin/rendez-vous/validation6', middleware: ['auth'])]
+    public function validation6(Request $request)
+    { 
+         $valideur = new Valideur();
+         $valideur->validation6($request);
+    }
+
+    #[post('/admin/rendez-vous/validation7', middleware: ['auth'])]
+    public function validation7(Request $request)
+    { 
+   
+       $jour = RendezvousJouractif::find($request->jour['id']) ;
+
+       if($jour) {
+
+           if($request->jour['status'] == 'oui') {
+             $jour->status = 'non' ;
+           }
+
+           else if($request->jour['status'] == 'non') {
+             $jour->status = 'oui' ; 
+           }
+
+           $jour->save();
+
+       }
+
+    }
+
+  
+     #[Get('/admin/rendez-vous/{date}/day', middleware: ['auth'])]
+    public function index(Request $request)
+    {
+        $rdvous = new Rdvous() ;
+        $rdvous->initier($request->date);
+        if($rdvous->redirection) {return redirect('/');}
+        $rdvous->initData($request->date);
+
+        if($request->client && $request->client != '') {
+           $clients = \Setif\Setif\Models\RendezvousClient::where('usernom', 'like', '%'.$request->client.'%')
+                      ->orWhere('userprenom', 'like', '%'.$request->client.'%')
+                      ->paginate(2);
+        }
+
+        if(!$request->client || $request->client == '') {
+           $clients = \Setif\Setif\Models\RendezvousClient::paginate(2);
+        }
+
+    
+       return Inertia::render('SetifPages/Admin/Page2',[
+        'currentdate' => $request->date,
+        'jour' => $rdvous->getJour(),
+        'mois' => $rdvous->getMois(),
+        'annee' => $rdvous->getAnnee(),
+        'journee' => $rdvous->getJournee(),
+        'ladate' => $rdvous->getDate(),
+        'dateUrl' => $request->date ,
+        'months' => config('setif.months'),
+        'days' => config('setif.days'),
+        'clients' => $clients ,
+        'lesheures' => RendezvousHoraire::where('annee',$rdvous->getAnnee())
+                                 ->where('mois',$rdvous->getMois())
+                                  ->where('jour',$rdvous->getJour())
+                                 ->orderBy('debut')
+                                 ->get(),
+        'jouractif' => RendezvousJouractif::where('annee',$rdvous->getAnnee())
+                                  ->where('mois',$rdvous->getMois())
+                                  ->where('jour',$rdvous->getJour())
+                                  ->first(),
+        'temoin' => Session::get('setif_temoin', 'non'),
+        'routeNumber' => 2 ,
+       ]);
+    }
+
+   
+    
+}

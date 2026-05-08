@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Http\Controllers\Setif;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Spatie\RouteAttributes\Attributes\Get;
+use Spatie\RouteAttributes\Attributes\Post;
+use App\Http\Controllers\Controller;
+use Setif\Setif\Utils\Rdvous;
+use Carbon\Carbon ;
+use Setif\Setif\Models\RendezvousJouractif;
+use Setif\Setif\Models\RendezvousClient;
+use Setif\Setif\Models\RendezvousHoraire;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+class RdvController extends Controller
+{
+
+ #[Get('/rendez-vous', middleware: ['auth'])]
+    public function rdv(Request $request)
+    {
+    $date = Carbon::now();
+    $formatted = $date->year . '-' . $date->month . '-' . $date->day;
+    $url = '/rendez-vous/' . $formatted . '/day' ;
+     return redirect($url);
+    }
+
+ #[post('/rendez-vous/validation1', middleware: ['auth'])]
+    public function validation1(Request $request)
+    {
+         Session::put('setif_temoin2','oui') ;
+         $date = Carbon::yesterday();
+         $yesterday = Carbon::create($date->year, $date->month, $date->day, 23, 59, 59, 'Europe/Paris');
+
+         DB::beginTransaction();
+
+    try {
+        // Check if the user already has a future rendezvous
+        $count = RendezvousHoraire::where('userid', $request->client['id'])
+            ->where('ladate', '>', $yesterday)
+            ->count();
+
+        if ($count > 0) {
+            DB::rollBack();
+            Session::put('setif_temoin2','non') ;
+            return;
+        }
+        // Retrieve the rendezvous slot using lockForUpdate
+        $horaire = RendezvousHoraire::where('id',  $request->hour['id'])
+            ->where('userid', 0)
+            ->lockForUpdate()
+            ->first();
+
+        if ($horaire) {
+
+           $horaire->userid =  $request->client['user_id'] ;
+           $horaire->usernom = $request->client['usernom'];
+           $horaire->usermail = $request->client['usermail'];
+           $horaire->userprenom = $request->client['userprenom'];
+           $horaire->usertelephone = $request->client['usertelephone'];
+           $horaire->useradresse = $request->client['useradresse'];
+           $horaire->save();
+
+            DB::commit(); // Commit transaction
+            Session::put('setif_temoin2','oui') ;
+        } else {
+            DB::rollBack();
+            Session::put('setif_temoin2','non') ;
+        }
+    } catch (\Exception $e) {
+        DB::rollBack();
+        Session::put('setif_temoin2','non') ;
+    }
+    }
+
+    #[post('/rendez-vous/validation2', middleware: ['auth'])]
+    public function validation2(Request $request)
+    {
+        $request->validate(['name' => ['required'],
+                            'surname' => ['required'],
+                            'phone' => ['required'],
+                            'adresse' => ['required'],
+        ]);
+
+        $client = new RendezvousClient();
+
+        $client->user_id = Auth::user()->id ;
+        $client->usermail = Auth::user()->email ;
+        $client->usernom = $request->name ;
+        $client->userprenom = $request->surname ;
+        $client->usertelephone = $request->phone ;
+        $client->useradresse = $request->adresse ;  
+        $client->save();
+    }
+
+    
+ #[Get('/rendez-vous/{date}/day', middleware: ['auth'])]
+    public function index(Request $request)
+    {
+        $rdvous = new Rdvous() ;
+        $rdvous->initier($request->date);
+        if($rdvous->redirection) {return redirect('/');}
+
+       return Inertia::render('SetifPages/Rdv',[
+        'currentdate' => $request->date,
+        'jour' => $rdvous->getJour(),
+        'mois' => $rdvous->getMois(),
+        'annee' => $rdvous->getAnnee(),
+        'journee' => $rdvous->getJournee(),
+        'ladate' => Carbon::create($rdvous->getAnnee(),$rdvous->getMois(),
+                           $rdvous->getJour(),23,59,59, 'Europe/Paris'),
+        'months' => config('setif.months'),
+        'days' => config('setif.days'),
+        'client'=>  RendezvousClient::where('user_id',Auth::user()->id)->first(),
+        'lesjours' => RendezvousJouractif::where('annee',$rdvous->getAnnee())
+                                         ->where('mois',$rdvous->getMois())
+                                         ->where('status','oui')
+                                         ->orderBy('ladate')
+                                         ->paginate(2),
+        'lesheures' => RendezvousHoraire::where('annee',$rdvous->getAnnee())
+                                         ->where('mois',$rdvous->getMois())
+                                         ->where('userid',0)
+                                         ->orderBy('jour')
+                                         ->orderBy('debut')
+                                         ->get(),
+        'temoin' => Session::get('setif_temoin2', 'non'),
+        
+       ]);
+    }
+}
